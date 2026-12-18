@@ -1,0 +1,169 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isDeveloper() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'dl.oswald.ov@gmail.com' ||
+        request.auth.token.email == 'hndln.dlw@gmail.com'
+      );
+    }
+
+    function isValidVisitorLog(data) {
+      return data.keys().hasAll([
+          'name',
+          'visitorCategory',
+          'visitorOrigin',
+          'purpose',
+          'souvenirInterest',
+          'shortNote',
+          'language',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name',
+          'visitorCategory',
+          'visitorOrigin',
+          'purpose',
+          'souvenirInterest',
+          'shortNote',
+          'language',
+          'submittedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.visitorCategory is string && data.visitorCategory in ['mancanegara', 'domestik']
+        && data.visitorOrigin is string && data.visitorOrigin.size() >= 1 && data.visitorOrigin.size() <= 80
+        && data.purpose is string && data.purpose.size() >= 1 && data.purpose.size() <= 120
+        && data.souvenirInterest is string && data.souvenirInterest.size() >= 1 && data.souvenirInterest.size() <= 120
+        && data.shortNote is string && data.shortNote.size() >= 1 && data.shortNote.size() <= 500000
+        && data.language is string && data.language in ['id', 'en', 'nl', 'de', 'fr']
+        && (!('submittedAt' in data) || (data.submittedAt is string && data.submittedAt.size() <= 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBukitLawangPhoto(data) {
+      return data.keys().hasAll([
+          'title',
+          'location',
+          'uploaderName',
+          'caption',
+          'imageDataUrl',
+          'language',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title',
+          'location',
+          'uploaderName',
+          'caption',
+          'imageDataUrl',
+          'language',
+          'submittedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 100
+        && data.uploaderName is string && data.uploaderName.size() >= 1 && data.uploaderName.size() <= 80
+        && data.caption is string && data.caption.size() >= 1 && data.caption.size() <= 260
+        && data.imageDataUrl is string && data.imageDataUrl.size() >= 30 && data.imageDataUrl.size() <= 250000
+        && data.imageDataUrl.matches('^data:image/(jpeg|png|webp);base64,.*')
+        && data.language is string && data.language in ['id', 'en', 'nl', 'de', 'fr']
+        && (!('submittedAt' in data) || (data.submittedAt is string && data.submittedAt.size() <= 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /visitorLogs/{visitorLogId} {
+      // Public read of non-PII catalog guestbook entries so all visitors can view visitor history
+      allow get: if isValidId(visitorLogId) && existing().visitorCategory in ['mancanegara', 'domestik'];
+      allow list: if existing().createdAt >= timestamp.date(2020, 1, 1);
+
+      // Public visitor check-in submission strictly validated against schema & server timestamps
+      allow create: if isValidId(visitorLogId)
+        && isValidVisitorLog(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Exclusively verified developer hndln.dlw@gmail.com may edit or delete visitor logs
+      allow update: if isDeveloper()
+        && isValidId(visitorLogId)
+        && isValidVisitorLog(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'visitorCategory',
+          'visitorOrigin',
+          'purpose',
+          'souvenirInterest',
+          'shortNote',
+          'language',
+          'submittedAt',
+          'updatedAt'
+        ])
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isDeveloper() && isValidId(visitorLogId);
+    }
+
+    match /bukitLawangGallery/{photoId} {
+      // Public read of Bukit Lawang gallery photos displayed on the catalog
+      allow get: if isValidId(photoId) && existing().language in ['id', 'en', 'nl', 'de', 'fr'];
+      allow list: if existing().createdAt >= timestamp.date(2020, 1, 1);
+
+      // Public visitor photo upload strictly validated against schema, MIME prefix, size cap, & server timestamps
+      allow create: if isValidId(photoId)
+        && isValidBukitLawangPhoto(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Exclusively verified developer hndln.dlw@gmail.com may edit or delete gallery photos
+      allow update: if isDeveloper()
+        && isValidId(photoId)
+        && isValidBukitLawangPhoto(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'location',
+          'uploaderName',
+          'caption',
+          'language',
+          'submittedAt',
+          'updatedAt'
+        ])
+        && incoming().createdAt == existing().createdAt
+        && incoming().imageDataUrl == existing().imageDataUrl
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isDeveloper() && isValidId(photoId);
+    }
+  }
+}

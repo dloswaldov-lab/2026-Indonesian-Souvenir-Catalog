@@ -1,0 +1,8 @@
+{
+  "name": "Katalog Suvenir Indonesia",
+  "description": "Katalog suvenir koleksi Indonesia multibahasa mencakup suvenir spesial, standar, koleksi vintage, dan seri konservasi WWF.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

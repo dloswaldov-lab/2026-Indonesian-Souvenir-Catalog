@@ -1,0 +1,155 @@
+{
+  "entities": {
+    "VisitorLog": {
+      "title": "VisitorLog",
+      "description": "Public catalog visitor check-in entry recorded before reading Indonesian Wildlife Condition 2026 dossier",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Visitor display name",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "visitorCategory": {
+          "type": "string",
+          "description": "Visitor category classification",
+          "enum": ["mancanegara", "domestik"]
+        },
+        "visitorOrigin": {
+          "type": "string",
+          "description": "Visitor country or city of origin",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "purpose": {
+          "type": "string",
+          "description": "Primary purpose of visit",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "souvenirInterest": {
+          "type": "string",
+          "description": "Souvenir or historical wildlife collection interest",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "shortNote": {
+          "type": "string",
+          "description": "Visitor impression or conservation note",
+          "minLength": 1,
+          "maxLength": 500000
+        },
+        "language": {
+          "type": "string",
+          "description": "Active catalog locale code when submitted",
+          "enum": ["id", "en", "nl", "de", "fr"]
+        },
+        "submittedAt": {
+          "type": "string",
+          "description": "Client ISO timestamp snapshot",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": [
+        "name",
+        "visitorCategory",
+        "visitorOrigin",
+        "purpose",
+        "souvenirInterest",
+        "shortNote",
+        "language",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BukitLawangPhoto": {
+      "title": "BukitLawangPhoto",
+      "description": "Visitor-contributed Bukit Lawang gallery photograph compressed client-side and displayed directly on the catalog",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Photo title",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "location": {
+          "type": "string",
+          "description": "Spot or location in Bukit Lawang",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "uploaderName": {
+          "type": "string",
+          "description": "Visitor or photographer name",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "caption": {
+          "type": "string",
+          "description": "Short photo story or observation",
+          "minLength": 1,
+          "maxLength": 260
+        },
+        "imageDataUrl": {
+          "type": "string",
+          "description": "Client-compressed JPEG/PNG/WebP data URI bounded under 250KB",
+          "minLength": 30,
+          "maxLength": 250000,
+          "pattern": "^data:image/(jpeg|png|webp);base64,.*"
+        },
+        "language": {
+          "type": "string",
+          "description": "Active catalog locale code when uploaded",
+          "enum": ["id", "en", "nl", "de", "fr"]
+        },
+        "submittedAt": {
+          "type": "string",
+          "description": "Client ISO timestamp snapshot",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": [
+        "title",
+        "location",
+        "uploaderName",
+        "caption",
+        "imageDataUrl",
+        "language",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/visitorLogs/{visitorLogId}": {
+      "schema": { "$ref": "#/entities/VisitorLog" },
+      "description": "Public visitor guestbook log visible outside catalog tables; editable and deletable exclusively by verified owner accounts dl.oswald.ov@gmail.com or hndln.dlw@gmail.com"
+    },
+    "/bukitLawangGallery/{photoId}": {
+      "schema": { "$ref": "#/entities/BukitLawangPhoto" },
+      "description": "Public Bukit Lawang gallery photos uploaded by visitors and rendered on the catalog; editable and deletable exclusively by verified owner accounts dl.oswald.ov@gmail.com or hndln.dlw@gmail.com"
+    }
+  }
+}
